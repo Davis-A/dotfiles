@@ -8,19 +8,25 @@ source /usr/share/doc/fzf/examples/key-bindings.bash
 # no longer use bash on my desktop/laptop so this is redundant
 # eval `keychain --quiet --eval --agents ssh id_rsa`
 
-# Keep a stable symlink to the latest forwarded ssh agent socket, so
-# shells inside tmux survive detach/reattach.  Never adopt a path already
-# under ~/.ssh: host config likely manages its own link there, and pointing
-# the two at each other gives "Too many levels of symbolic links".
-case "$SSH_AUTH_SOCK" in
-  ''|"$HOME"/.ssh/*) ;;
-  *)
-    if [ -z "$TMUX" ] && [ -S "$SSH_AUTH_SOCK" ]; then
-      ln -snf "$SSH_AUTH_SOCK" "$HOME/.ssh/agent.socket"
-    fi
-    export SSH_AUTH_SOCK="$HOME/.ssh/agent.socket"
-    ;;
-esac
+# Keep a stable symlink to the forwarded ssh agent so tmux panes survive a
+# reattach.  Resolve first: VS Code's $SSH_AUTH_SOCK is a symlink back here.
+__agent_socket_link() {
+  local stable="$HOME/.ssh/agent.socket" real
+
+  real=$(readlink -f "$SSH_AUTH_SOCK" 2>/dev/null)
+
+  if [ -n "$real" ] && [ -S "$real" ]; then
+    case "$real" in
+      "$HOME"/.ssh/*) ;;  # someone else's link, leave it
+      *) [ -n "$TMUX" ] || ln -snf "$real" "$stable" ;;
+    esac
+  fi
+
+  [ -S "$stable" ] && export SSH_AUTH_SOCK="$stable"
+}
+
+__agent_socket_link
+unset -f __agent_socket_link
 
 alias ..='cd ..'
 alias ...='cd ../../'

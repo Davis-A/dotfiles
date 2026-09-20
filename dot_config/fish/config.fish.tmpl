@@ -113,16 +113,20 @@ if status is-interactive
   set -x ANSIBLE_VAULT_PASSWORD_FILE "$HOME/.secrets/ansible_vault_pw"
   {{ end }}
 
-  # Keep a stable symlink to the latest forwarded ssh agent socket, so
-  # shells inside tmux survive detach/reattach (see also tmux.conf).  Never
-  # adopt a path already under ~/.ssh: host config likely manages its own
-  # link there, and pointing the two at each other gives "Too many levels
-  # of symbolic links".
-  if test -n "$SSH_AUTH_SOCK"; and not string match -q -- "$HOME/.ssh/*" "$SSH_AUTH_SOCK"
-    if test -z "$TMUX"; and test -S "$SSH_AUTH_SOCK"
-      ln -snf "$SSH_AUTH_SOCK" "$HOME/.ssh/agent.socket"
+  # Keep a stable symlink to the forwarded ssh agent so tmux panes survive a
+  # reattach.  Resolve first: VS Code's $SSH_AUTH_SOCK is a symlink back here.
+  set -l stable "$HOME/.ssh/agent.socket"
+  set -l real (readlink -f "$SSH_AUTH_SOCK" 2>/dev/null)
+
+  if test -n "$real"; and test -S "$real"
+    # someone else's link, leave it
+    if not string match -q -- "$HOME/.ssh/*" "$real"; and test -z "$TMUX"
+      ln -snf "$real" "$stable"
     end
-    set -x SSH_AUTH_SOCK "$HOME/.ssh/agent.socket"
+  end
+
+  if test -S "$stable"
+    set -x SSH_AUTH_SOCK "$stable"
   end
 
   set -x RIPGREP_CONFIG_PATH "$HOME/.ripgrep"
