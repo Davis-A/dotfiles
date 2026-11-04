@@ -2,6 +2,7 @@
 set -g default-terminal "tmux-256color"
 
 set -g history-limit 200000
+set -g mouse off
 
 {{- if eq .chezmoi.hostname "neon" }}
 set -g status-bg "#ff5f5f"
