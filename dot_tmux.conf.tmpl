@@ -19,6 +19,15 @@ set-option -g default-shell {{ lookPath "fish" }}
 # https://www.reddit.com/r/tmux/comments/1l7n9k9/what_are_these_strange_characters/
 set -g escape-time 500
 
+# Pass Shift+Enter etc through to tui apps as CSI u.
+# tmux 3.5 reworked extended keys, and without these it flattens Shift+Enter
+# to Enter. Older tmux has no "always" or extended-keys-format.
+%if "#{>=:#{version},3.5}"
+set -s extended-keys always
+set -s extended-keys-format csi-u
+set -as terminal-features 'xterm*:extkeys'
+%endif
+
 # Always use the stable agent-socket symlink (maintained by the shell rc
 # on login) instead of the per-connection /tmp/ssh-*/agent.* path, so new
 # panes work after detach/reattach. Drop SSH_AUTH_SOCK from
