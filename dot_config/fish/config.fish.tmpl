@@ -83,6 +83,11 @@ if status is-interactive
   _prepend_path $HOME/.rbenv/shims
   {{ end }}
   
+  {{- if stat (joinPath .chezmoi.homeDir ".opencode/bin") }}
+  # opencode
+  _prepend_path $HOME/.opencode/bin
+  {{ end }}
+
   {{- if stat (joinPath .chezmoi.homeDir ".local/go/bin") }}
   # go
   _prepend_path $HOME/.local/go/bin
